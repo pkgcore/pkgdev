@@ -1,6 +1,7 @@
 import argparse
 import atexit
 import difflib
+import io
 import os
 import re
 import shlex
@@ -861,7 +862,8 @@ def determine_msg_args(options, changes):
             # use empty string to force user input
             message.append("")
 
-        tmp = tempfile.NamedTemporaryFile(mode="w")
+        #tmp = tempfile.NamedTemporaryFile(mode="w")
+        tmp = io.StringIO()
         tmp.write(message[0])
         if len(message) > 1:
             # wrap body paragraphs at 85 chars
@@ -878,9 +880,11 @@ def determine_msg_args(options, changes):
 
         # force `git commit` to open an editor for uncompleted summary
         if not message[0] or message[0].endswith(" "):
-            args.extend(["-t", tmp.name])
+            #args.extend(["-t", tmp.name])
+            args.extend(["-m", tmp.getvalue(), "--editor"])
         else:
-            args.extend(["-F", tmp.name])
+            args.extend(["-m", tmp.getvalue()])
+            #args.extend(["-F", tmp.name])
 
         # Explicitly register tempfile removal so the object isn't garbage
         # collected and removed when leaving function scope.
@@ -907,7 +911,8 @@ def _commit_validate(parser, namespace):
     if namespace.gpg_sign is False:
         namespace.commit_args.append("--no-gpg-sign")
     elif namespace.gpg_sign is True or namespace.repo.config.sign_commits:
-        namespace.commit_args.append("--gpg-sign")
+        pass
+        #namespace.commit_args.append("--gpg-sign")
 
 
 def update_manifests(options, out, err, changes):
@@ -995,6 +1000,7 @@ def _commit(options, out, err):
     # determine message-related args
     args = determine_msg_args(options, changes)
     # create commit
-    git.run("commit", *args, *options.commit_args)
+    #git.run("commit", *args, *options.commit_args)
+    subprocess.check_call(["jj", "commit", *args, *options.commit_args])
 
     return 0
